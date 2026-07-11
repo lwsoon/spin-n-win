@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spin & Win — Grand Lucky Draw</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0E14;
+    --ink-2:#12161F;
+    --gold:#C9A15C;
+    --gold-bright:#E8C883;
+    --ivory:#F3EDE1;
+    --ivory-dim:#B9B3A6;
+    --emerald:#1F5C4B;
+    --emerald-bright:#2E8B6F;
+    --rose:#8B4A4A;
+    --line: rgba(201,161,92,0.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(1100px 700px at 50% -10%, #1a2030 0%, var(--ink) 55%),
+      var(--ink);
+    font-family:'Manrope', sans-serif;
+    color:var(--ivory);
+    overflow-x:hidden;
+    padding:32px 16px;
+  }
+
+  .stage{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    position:relative;
+  }
+
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:10px;
+    font-weight:700;
+  }
+
+  h1{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:700;
+    font-size:clamp(34px, 7vw, 48px);
+    line-height:1.05;
+    margin:0 0 6px 0;
+    text-align:center;
+    letter-spacing:0.01em;
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--gold-bright);
+  }
+
+  .sub{
+    color:var(--ivory-dim);
+    font-size:14px;
+    text-align:center;
+    margin:0 0 34px 0;
+    max-width:360px;
+  }
+
+  /* ---------- WHEEL ---------- */
+  .wheel-wrap{
+    position:relative;
+    width:min(380px, 84vw);
+    aspect-ratio:1/1;
+    margin-bottom:36px;
+  }
+
+  .pointer{
+    position:absolute;
+    top:-16px;
+    left:50%;
+    transform:translateX(-50%);
+    width:34px;
+    height:44px;
+    z-index:5;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+  }
+
+  .rim{
+    position:absolute;
+    inset:-14px;
+    border-radius:50%;
+    background: conic-gradient(from 0deg, var(--gold) 0 8deg, transparent 8deg 22deg);
+    background-color: transparent;
+  }
+  .rim-base{
+    position:absolute;
+    inset:-14px;
+    border-radius:50%;
+    background: radial-gradient(circle, #1a1f2b 62%, #0d1018 100%);
+    box-shadow:
+      0 0 0 2px var(--line),
+      0 20px 60px rgba(0,0,0,0.55),
+      inset 0 0 0 1px rgba(201,161,92,0.15);
+  }
+  .rim-ticks{
+    position:absolute; inset:0; border-radius:50%;
+  }
+
+  #wheel{
+    position:relative;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    display:block;
+    box-shadow:
+      0 0 0 1px rgba(201,161,92,0.4),
+      0 0 0 10px #0d1018,
+      0 0 0 11px rgba(201,161,92,0.3),
+      0 25px 70px rgba(0,0,0,0.6);
+    transition: transform 5.5s cubic-bezier(0.12, 0.65, 0.1, 1);
+  }
+
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    width:19%;
+    height:19%;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 55%, #8a6c37 100%);
+    box-shadow:
+      0 0 0 4px var(--ink-2),
+      0 0 0 5px var(--line),
+      0 8px 20px rgba(0,0,0,0.5);
+    z-index:4;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .hub-dot{
+    width:36%;
+    height:36%;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #fff8e8, var(--gold-bright));
+  }
+
+  .glow{
+    position:absolute;
+    inset:-40px;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(201,161,92,0.25) 0%, transparent 70%);
+    z-index:0;
+    opacity:0;
+    transition:opacity .4s ease;
+    pointer-events:none;
+  }
+  .glow.active{ opacity:1; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{
+    0%,100%{ transform:scale(1); opacity:0.55;}
+    50%{ transform:scale(1.08); opacity:0.9;}
+  }
+
+  /* ---------- BUTTON ---------- */
+  .spin-btn{
+    position:relative;
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    font-family:'Manrope', sans-serif;
+    font-weight:800;
+    font-size:15px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:#1b1406;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold) 60%, #a9843f);
+    padding:16px 46px;
+    border-radius:999px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.5) inset,
+      0 -3px 6px rgba(0,0,0,0.25) inset,
+      0 12px 30px rgba(201,161,92,0.25);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .3s ease;
+  }
+  .spin-btn:hover{ transform: translateY(-2px); }
+  .spin-btn:active{ transform: translateY(1px) scale(0.98); }
+  .spin-btn:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+    transform:none;
+  }
+
+  .tries{
+    margin-top:16px;
+    font-size:12px;
+    color:var(--ivory-dim);
+    letter-spacing:0.04em;
+  }
+  .tries b{ color:var(--gold-bright); }
+
+  /* ---------- RESULT MODAL ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(6,7,11,0.72);
+    backdrop-filter: blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .35s ease;
+    z-index:50;
+    padding:20px;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .ticket{
+    width:100%;
+    max-width:380px;
+    background: linear-gradient(180deg, #14192390, #0e1119);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:38px 28px 30px;
+    text-align:center;
+    position:relative;
+    transform: translateY(24px) scale(0.96);
+    opacity:0;
+    transition: transform .45s cubic-bezier(.2,.9,.25,1.2), opacity .35s ease;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  .overlay.show .ticket{ transform: translateY(0) scale(1); opacity:1; }
+
+  .ticket::before, .ticket::after{
+    content:"";
+    position:absolute;
+    top:50%;
+    width:24px; height:24px;
+    background: var(--ink);
+    border-radius:50%;
+    transform:translateY(-50%);
+  }
+  .ticket::before{ left:-12px; }
+  .ticket::after{ right:-12px; }
+
+  .ticket-icon{
+    font-size:52px;
+    line-height:1;
+    margin-bottom:14px;
+    display:inline-block;
+  }
+  .ticket-eyebrow{
+    font-size:11px;
+    letter-spacing:0.3em;
+    text-transform:uppercase;
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .ticket.win .ticket-eyebrow{ color:var(--emerald-bright); }
+  .ticket.lose .ticket-eyebrow{ color:var(--ivory-dim); }
+
+  .ticket-title{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:700;
+    font-size:30px;
+    margin:0 0 10px 0;
+    color:var(--ivory);
+  }
+  .ticket-desc{
+    font-size:13.5px;
+    color:var(--ivory-dim);
+    line-height:1.6;
+    margin:0 0 26px 0;
+  }
+
+  .ticket-divider{
+    border:none;
+    border-top:1px dashed var(--line);
+    margin:0 0 22px 0;
+  }
+
+  .ticket-close{
+    appearance:none;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ivory);
+    font-family:'Manrope', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:13px 30px;
+    border-radius:999px;
+    cursor:pointer;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  .ticket.win .ticket-close{
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color:#1b1406;
+    border:none;
+  }
+  .ticket-close:hover{ opacity:0.85; }
+
+  canvas#confetti{
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:60;
+  }
+
+  .footer-note{
+    margin-top:28px;
+    font-size:11px;
+    color:#5c5647;
+    text-align:center;
+    letter-spacing:0.02em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    #wheel{ transition-duration: 0.6s; }
+    .glow.active{ animation:none; }
+  }
+
+  /* ---------- ENTRY SCREEN ---------- */
+  .hidden{ display:none !important; }
+
+  .entry-card{
+    width:100%;
+    max-width:380px;
+    background: linear-gradient(180deg, #14192390, #0e1119);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:38px 30px 32px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    text-align:center;
+  }
+
+  .field{
+    text-align:left;
+    margin-bottom:16px;
+  }
+  .field label{
+    display:block;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:700;
+    margin-bottom:7px;
+  }
+  .field input{
+    width:100%;
+    background: rgba(255,255,255,0.03);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:13px 14px;
+    font-family:'Manrope', sans-serif;
+    font-size:14.5px;
+    color:var(--ivory);
+    outline:none;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .field input::placeholder{ color:#5c5647; }
+  .field input:focus{
+    border-color: var(--gold);
+    background: rgba(201,161,92,0.06);
+  }
+  .field input.error{ border-color: var(--rose); }
+  .field-msg{
+    font-size:11.5px;
+    color:var(--rose);
+    margin-top:6px;
+    min-height:14px;
+  }
+
+  .entry-submit{
+    width:100%;
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    font-family:'Manrope', sans-serif;
+    font-weight:800;
+    font-size:14px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:#1b1406;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold) 60%, #a9843f);
+    padding:15px 20px;
+    border-radius:999px;
+    margin-top:8px;
+    box-shadow: 0 12px 30px rgba(201,161,92,0.25);
+    transition: transform .15s ease;
+  }
+  .entry-submit:hover{ transform: translateY(-2px); }
+  .entry-submit:active{ transform: translateY(1px) scale(0.98); }
+
+  .player-badge{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    font-size:12.5px;
+    color:var(--ivory-dim);
+    margin-bottom:22px;
+    letter-spacing:0.02em;
+  }
+  .player-badge b{ color:var(--ivory); font-weight:700; }
+  .switch-player{
+    background:none;
+    border:none;
+    color:var(--gold);
+    font-size:12px;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+    font-family:'Manrope', sans-serif;
+  }
+
+  .new-player-btn{
+    appearance:none;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ivory);
+    font-family:'Manrope', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:14px 34px;
+    border-radius:999px;
+    cursor:pointer;
+    transition: opacity .2s ease;
+  }
+  .new-player-btn:hover{ opacity:0.8; }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="stage" id="entryScreen">
+  <div class="eyebrow">Grand Lucky Draw</div>
+  <h1>Spin the Wheel,<br><em>Win the Night</em></h1>
+  <p class="sub">Enter your details for a chance at tonight's grand prizes.</p>
+
+  <form class="entry-card" id="entryForm" novalidate>
+    <div class="field">
+      <label for="playerName">Full Name</label>
+      <input type="text" id="playerName" placeholder="e.g. Sarah Tan" autocomplete="name">
+      <div class="field-msg" id="nameMsg"></div>
+    </div>
+    <div class="field">
+      <label for="playerPhone">H/P No.</label>
+      <input type="tel" id="playerPhone" placeholder="e.g. 012-345 6789" autocomplete="tel">
+      <div class="field-msg" id="phoneMsg"></div>
+    </div>
+    <button type="submit" class="entry-submit">Enter Draw</button>
+  </form>
+
+  <p class="footer-note">Your details are used only to contact you if you win.</p>
+</div>
+
+<div class="stage hidden" id="gameScreen">
+  <div class="eyebrow">Grand Lucky Draw</div>
+  <h1>Spin the Wheel,<br><em>Win the Night</em></h1>
+  <div class="player-badge">
+    Spinning for <b id="playerBadgeName">—</b>
+    <button type="button" class="switch-player" id="switchPlayer">not you?</button>
+  </div>
+
+  <div class="wheel-wrap">
+    <div class="glow" id="glow"></div>
+    <svg class="pointer" viewBox="0 0 34 44">
+      <path d="M17 44 L2 14 A17 17 0 1 1 32 14 Z" fill="#C9A15C" stroke="#0B0E14" stroke-width="1.5"/>
+      <circle cx="17" cy="15" r="6" fill="#0B0E14"/>
+    </svg>
+    <div class="rim-base"></div>
+    <svg id="wheel" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hub"><div class="hub-dot"></div></div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">Spin Now</button>
+  <button class="new-player-btn hidden" id="newPlayerBtn">Next Player</button>
+  <div class="tries">Spins used: <b id="triesCount">0</b></div>
+
+  <p class="footer-note">Prizes subject to verification &amp; terms of the promotion.</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ticket" id="ticket">
+    <div class="ticket-icon" id="ticketIcon">🎉</div>
+    <div class="ticket-eyebrow" id="ticketEyebrow">Congratulations</div>
+    <h2 class="ticket-title" id="ticketTitle">You Won!</h2>
+    <p class="ticket-desc" id="ticketDesc">Please proceed to the redemption counter with your ID.</p>
+    <p class="ticket-desc" id="ticketPlayer" style="margin-top:-16px; font-size:12px; letter-spacing:0.04em;">Prepared for —</p>
+    <hr class="ticket-divider">
+    <button class="ticket-close" id="ticketClose">Continue</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---- CONFIGURE PRIZES HERE ----
+  // weight = relative probability. Raise "Try Again" weight to make big prizes rarer.
+  const segments = [
+    { label:"Condo",             icon:"🏠", weight:1,  type:"win",  desc:"A dream home awaits. Our team will contact you to complete verification." },
+    { label:"iPhone 17\nPro Max",icon:"📱", weight:3,  type:"win",  desc:"The latest flagship is yours. Bring your ID to the redemption counter." },
+    { label:"Tesla",             icon:"🚗", weight:1,  type:"win",  desc:"Keys to your new ride. Our team will reach out to arrange collection." },
+    { label:"RM10,000\nCash",    icon:"💰", weight:2,  type:"win",  desc:"Straight to your pocket. Please proceed to the counter to claim." },
+    { label:"MacBook",           icon:"💻", weight:3,  type:"win",  desc:"Sleek, fast, yours. Bring your ID to the redemption counter." },
+    { label:"Try Again\nLater",  icon:"🔄", weight:10, type:"lose", desc:"Not this time — but the night is still young. Come back and try again!" },
+  ];
+
+  const colors = ["#C9A15C","#12161F","#8B4A4A","#12161F","#1F5C4B","#12161F"];
+  const textColors = ["#0B0E14","#F3EDE1","#F3EDE1","#F3EDE1","#F3EDE1","#F3EDE1"];
+
+  const n = segments.length;
+  const segAngle = 360 / n;
+  const svg = document.getElementById('wheel');
+  const cx = 200, cy = 200, r = 198;
+
+  function polar(cx, cy, r, angleDeg){
+    const a = (angleDeg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  }
+
+  function buildWheel(){
+    let svgHTML = "";
+    for(let i=0;i<n;i++){
+      const start = i * segAngle;
+      const end = start + segAngle;
+      const p1 = polar(cx,cy,r,start);
+      const p2 = polar(cx,cy,r,end);
+      const largeArc = segAngle > 180 ? 1 : 0;
+      const path = `M${cx},${cy} L${p1.x.toFixed(2)},${p1.y.toFixed(2)} A${r},${r} 0 ${largeArc} 1 ${p2.x.toFixed(2)},${p2.y.toFixed(2)} Z`;
+      svgHTML += `<path d="${path}" fill="${colors[i % colors.length]}" stroke="#0B0E14" stroke-width="2"/>`;
+
+      // label
+      const mid = start + segAngle/2;
+      const iconPos = polar(cx,cy,r*0.62, mid);
+      const textPos = polar(cx,cy,r*0.40, mid);
+      svgHTML += `<text x="${iconPos.x}" y="${iconPos.y}" font-size="26" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid}, ${iconPos.x}, ${iconPos.y})">${segments[i].icon}</text>`;
+
+      const lines = segments[i].label.split("\n");
+      lines.forEach((line, li) => {
+        const yOff = (li - (lines.length-1)/2) * 15;
+        svgHTML += `<text x="${textPos.x}" y="${textPos.y + yOff}" font-family="Manrope, sans-serif" font-weight="700" font-size="12.5" fill="${textColors[i % textColors.length]}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid}, ${textPos.x}, ${textPos.y + yOff})">${line}</text>`;
+      });
+    }
+    svg.innerHTML = svgHTML;
+  }
+  buildWheel();
+
+  // ---- weighted pick ----
+  function pickIndex(){
+    const total = segments.reduce((s,seg)=>s+seg.weight,0);
+    let r = Math.random() * total;
+    for(let i=0;i<segments.length;i++){
+      r -= segments[i].weight;
+      if(r <= 0) return i;
+    }
+    return segments.length - 1;
+  }
+
+  let currentRotation = 0;
+  let spinning = false;
+  let tries = 0;
+  let currentPlayer = null;
+
+  const spinBtn = document.getElementById('spinBtn');
+  const newPlayerBtn = document.getElementById('newPlayerBtn');
+  const triesCount = document.getElementById('triesCount');
+  const glow = document.getElementById('glow');
+  const overlay = document.getElementById('overlay');
+  const ticket = document.getElementById('ticket');
+  const ticketIcon = document.getElementById('ticketIcon');
+  const ticketEyebrow = document.getElementById('ticketEyebrow');
+  const ticketTitle = document.getElementById('ticketTitle');
+  const ticketDesc = document.getElementById('ticketDesc');
+  const ticketPlayer = document.getElementById('ticketPlayer');
+  const ticketClose = document.getElementById('ticketClose');
+
+  const entryScreen = document.getElementById('entryScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const entryForm = document.getElementById('entryForm');
+  const nameInput = document.getElementById('playerName');
+  const phoneInput = document.getElementById('playerPhone');
+  const nameMsg = document.getElementById('nameMsg');
+  const phoneMsg = document.getElementById('phoneMsg');
+  const playerBadgeName = document.getElementById('playerBadgeName');
+  const switchPlayer = document.getElementById('switchPlayer');
+
+  function validatePhone(value){
+    const digits = value.replace(/[^0-9]/g, '');
+    return digits.length >= 7 && digits.length <= 15;
+  }
+
+  entryForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let valid = true;
+
+    nameInput.classList.remove('error');
+    phoneInput.classList.remove('error');
+    nameMsg.textContent = '';
+    phoneMsg.textContent = '';
+
+    const name = nameInput.value.trim();
+    const phone = phoneInput.value.trim();
+
+    if(name.length < 2){
+      nameInput.classList.add('error');
+      nameMsg.textContent = 'Please enter your full name.';
+      valid = false;
+    }
+    if(!validatePhone(phone)){
+      phoneInput.classList.add('error');
+      phoneMsg.textContent = 'Please enter a valid phone number.';
+      valid = false;
+    }
+    if(!valid) return;
+
+    currentPlayer = { name, phone };
+    playerBadgeName.textContent = name;
+
+    entryScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+
+    spinBtn.classList.remove('hidden');
+    spinBtn.disabled = false;
+    newPlayerBtn.classList.add('hidden');
+  });
+
+  function resetToEntry(){
+    currentPlayer = null;
+    entryForm.reset();
+    nameInput.classList.remove('error');
+    phoneInput.classList.remove('error');
+    nameMsg.textContent = '';
+    phoneMsg.textContent = '';
+    gameScreen.classList.add('hidden');
+    entryScreen.classList.remove('hidden');
+    // reset wheel visually for the next player
+    svg.style.transition = 'none';
+    svg.style.transform = 'rotate(0deg)';
+    currentRotation = 0;
+    void svg.offsetWidth; // force reflow before re-enabling transition
+    svg.style.transition = 'transform 5.5s cubic-bezier(0.12, 0.65, 0.1, 1)';
+  }
+
+  switchPlayer.addEventListener('click', resetToEntry);
+  newPlayerBtn.addEventListener('click', resetToEntry);
+
+  function spin(){
+    if(spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    glow.classList.add('active');
+
+    const targetIndex = pickIndex();
+    const segMid = targetIndex * segAngle + segAngle/2;
+    // wheel's 0deg segment centre sits at angle segAngle/2 from top (since path starts at -90deg/top).
+    // pointer is fixed at top (0deg). To bring targetIndex's centre to top, rotate wheel by -(segMid) plus full spins.
+    const fullSpins = 6 + Math.floor(Math.random()*3); // 6-8 full turns
+    const randomJitter = (Math.random() - 0.5) * (segAngle * 0.5); // land within slice, avoid exact edges
+    const targetRotation = currentRotation + fullSpins*360 + (360 - segMid) + randomJitter - (currentRotation % 360);
+
+    svg.style.transition = "transform 5.5s cubic-bezier(0.12, 0.65, 0.1, 1)";
+    svg.style.transform = `rotate(${targetRotation}deg)`;
+    currentRotation = targetRotation;
+
+    setTimeout(() => {
+      spinning = false;
+      glow.classList.remove('active');
+      tries++;
+      triesCount.textContent = tries;
+      showResult(segments[targetIndex]);
+      logEntry(segments[targetIndex]);
+      // one spin per entry: lock until the next player checks in
+      spinBtn.classList.add('hidden');
+      newPlayerBtn.classList.remove('hidden');
+    }, 5600);
+  }
+
+  function showResult(seg){
+    const isWin = seg.type === 'win';
+    ticket.className = 'ticket ' + (isWin ? 'win' : 'lose');
+    ticketIcon.textContent = seg.icon;
+    ticketEyebrow.textContent = isWin ? 'Congratulations' : 'So Close';
+    ticketTitle.textContent = isWin ? seg.label.replace('\n',' ') : 'Try Again Later';
+    ticketDesc.textContent = seg.desc;
+    ticketPlayer.textContent = currentPlayer ? `Prepared for — ${currentPlayer.name}` : '';
+    ticketClose.textContent = isWin ? 'Claim Prize' : 'Continue';
+    overlay.classList.add('show');
+    if(isWin){ launchConfetti(); }
+  }
+
+  async function logEntry(seg){
+    if(!currentPlayer || !window.storage) return;
+    try{
+      const id = `entries:${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+      await window.storage.set(id, JSON.stringify({
+        name: currentPlayer.name,
+        phone: currentPlayer.phone,
+        prize: seg.label.replace('\n',' '),
+        type: seg.type,
+        time: new Date().toISOString()
+      }), true);
+    }catch(err){
+      console.error('Could not log entry:', err);
+    }
+  }
+
+  ticketClose.addEventListener('click', () => {
+    overlay.classList.remove('show');
+  });
+  overlay.addEventListener('click', (e) => {
+    if(e.target === overlay) overlay.classList.remove('show');
+  });
+
+  spinBtn.addEventListener('click', spin);
+
+  // ---- lightweight confetti ----
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let particles = [];
+  const confettiColors = ['#C9A15C','#E8C883','#2E8B6F','#F3EDE1','#8B4A4A'];
+
+  function launchConfetti(){
+    particles = [];
+    const count = 140;
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: canvas.width/2,
+        y: canvas.height*0.35,
+        vx: (Math.random()-0.5) * 12,
+        vy: Math.random() * -12 - 4,
+        size: Math.random()*7 + 4,
+        color: confettiColors[Math.floor(Math.random()*confettiColors.length)],
+        rot: Math.random()*360,
+        vr: (Math.random()-0.5) * 12,
+        gravity: 0.35 + Math.random()*0.15,
+        life: 0
+      });
+    }
+    requestAnimationFrame(animateConfetti);
+  }
+
+  function animateConfetti(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive = false;
+    particles.forEach(p => {
+      p.vy += p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life++;
+      if(p.y < canvas.height + 40 && p.life < 260){
+        alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI/180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size/2, -p.size/2*0.6, p.size, p.size*0.6);
+        ctx.restore();
+      }
+    });
+    if(alive){
+      requestAnimationFrame(animateConfetti);
+    } else {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
